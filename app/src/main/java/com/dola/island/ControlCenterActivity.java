@@ -32,7 +32,7 @@ public class ControlCenterActivity extends Activity {
         Button b = new Button(this);
         b.setText(text);
         b.setTextColor(Color.WHITE);
-        b.setTextSize(14);
+        b.setTextSize(13); b.setMinWidth(0); b.setMinimumWidth(0); b.setPadding(dp(2), dp(2), dp(2), dp(2));
         b.setAllCaps(false);
         b.setBackgroundTintList(null);
         b.setBackground(rounded(color, 26));
@@ -48,7 +48,7 @@ public class ControlCenterActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(10), dp(10), dp(10), dp(10));
-        c.setBackground(rounded(Color.argb(90, 60, 60, 80), 30));
+        c.setBackground(rounded(Color.argb(160, 60, 60, 80), 30));
         return c;
     }
     private LinearLayout.LayoutParams weight(int h) {
@@ -61,19 +61,19 @@ public class ControlCenterActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(48), dp(16), dp(16));
-        root.setBackgroundColor(Color.argb(200, 25, 28, 45));
+        root.setBackgroundColor(Color.argb(235, 25, 28, 45)); root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         LinearLayout top = row();
         LinearLayout connect = card();
         LinearLayout cr1 = row();
-        cr1.addView(tile("Airplane", Color.argb(255, 255, 149, 0),
+        cr1.addView(tile("Plane", Color.argb(255, 255, 149, 0),
             v -> startActivity(new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))), weight(dp(62)));
         cr1.addView(tile("Data", Color.argb(255, 52, 199, 89),
             v -> startActivity(new Intent(Settings.ACTION_DATA_ROAMING_SETTINGS))), weight(dp(62)));
         connect.addView(cr1);
         LinearLayout cr2 = row();
-        cr2.addView(tile("Wi-Fi", Color.argb(255, 0, 122, 255),
+        cr2.addView(tile("WiFi", Color.argb(255, 0, 122, 255),
             v -> startActivity(new Intent(Settings.Panel.ACTION_WIFI))), weight(dp(62)));
-        cr2.addView(tile("Bluetooth", Color.argb(255, 0, 122, 255),
+        cr2.addView(tile("BT", Color.argb(255, 0, 122, 255),
             v -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))), weight(dp(62)));
         connect.addView(cr2);
         top.addView(connect, weight(-2));
@@ -81,7 +81,7 @@ public class ControlCenterActivity extends Activity {
         TextView song = new TextView(this);
         song.setText("Music\nDola Island");
         song.setTextColor(Color.WHITE);
-        song.setTextSize(16);
+        song.setTextSize(15);
         song.setGravity(Gravity.CENTER);
         music.addView(song);
         LinearLayout mr = row();
@@ -147,11 +147,11 @@ public class ControlCenterActivity extends Activity {
             }), weight(-2));
         LinearLayout side = new LinearLayout(this);
         side.setOrientation(LinearLayout.VERTICAL);
-        side.addView(tile("Screen\nMirroring", Color.argb(90, 60, 60, 80),
+        side.addView(tile("Screen\nMirroring", Color.argb(160, 60, 60, 80),
             v -> startActivity(new Intent(Settings.ACTION_CAST_SETTINGS))), weight(dp(84)));
         LinearLayout sr = row();
-        sr.addView(tile("Torch", Color.argb(90, 60, 60, 80), v -> toggleTorch()), weight(dp(72)));
-        sr.addView(tile("Camera", Color.argb(90, 60, 60, 80), v -> {
+        sr.addView(tile("Torch", Color.argb(160, 60, 60, 80), v -> toggleTorch()), weight(dp(72)));
+        sr.addView(tile("Cam", Color.argb(160, 60, 60, 80), v -> {
             Intent i = getPackageManager().getLaunchIntentForPackage("com.oplus.camera");
             if (i == null) i = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
             startActivity(i);
@@ -162,14 +162,14 @@ public class ControlCenterActivity extends Activity {
     }
     private void addBottom(LinearLayout root) {
         LinearLayout r = row();
-        r.addView(tile("Focus", Color.argb(90, 60, 60, 80),
+        r.addView(tile("Focus", Color.argb(160, 60, 60, 80),
             v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))), weight(dp(64)));
-        r.addView(tile("Timer", Color.argb(90, 60, 60, 80), v -> {
+        r.addView(tile("Timer", Color.argb(160, 60, 60, 80), v -> {
             Intent i = new Intent(android.provider.AlarmClock.ACTION_SET_TIMER);
             i.putExtra(android.provider.AlarmClock.EXTRA_LENGTH, 300);
             try { startActivity(i); } catch (Throwable ignored) {}
         }), weight(dp(64)));
-        r.addView(tile("Calc", Color.argb(90, 60, 60, 80), v -> {
+        r.addView(tile("Calc", Color.argb(160, 60, 60, 80), v -> {
             Intent i = getPackageManager().getLaunchIntentForPackage("com.coloros.calculator");
             if (i != null) startActivity(i);
         }), weight(dp(64)));
