@@ -91,7 +91,7 @@ public class LauncherActivity extends Activity {
         dockP.setMargins(dp(14), dp(4), dp(14), dp(16));
         root.addView(dock, dockP);
         setContentView(root);
-        loadApps(dock);
+        root.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; }); pager.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; }); pages.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; }); loadApps(dock);
         pager.setOnTouchListener((v, e) -> {
             if (e.getAction() == MotionEvent.ACTION_UP) {
                 int w = getResources().getDisplayMetrics().widthPixels;
@@ -128,7 +128,7 @@ public class LauncherActivity extends Activity {
         pages.addView(makeSpecialPage(), new LinearLayout.LayoutParams(screenW, -1)); for (int pg = 0; pg < homePages; pg++) {
             LinearLayout page = new LinearLayout(this);
             page.setOrientation(LinearLayout.VERTICAL);
-            page.setPadding(dp(14), dp(4), dp(14), 0);
+            page.setPadding(dp(14), dp(4), dp(14), 0); page.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
             for (int row = 0; row < 6; row++) {
                 LinearLayout r = new LinearLayout(this);
                 r.setOrientation(LinearLayout.HORIZONTAL);
@@ -143,7 +143,7 @@ public class LauncherActivity extends Activity {
         }
         LinearLayout library = new LinearLayout(this);
         library.setOrientation(LinearLayout.VERTICAL);
-        library.setPadding(dp(14), dp(4), dp(14), 0);
+        library.setPadding(dp(14), dp(4), dp(14), 0); library.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
         TextView title = new TextView(this);
         title.setText("App Library");
         title.setTextColor(Color.WHITE);
@@ -222,7 +222,7 @@ public class LauncherActivity extends Activity {
     private android.view.View makeSpecialPage() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(18), dp(10), dp(18), 0);
+        page.setPadding(dp(18), dp(10), dp(18), 0); page.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
         TextView date = new TextView(this);
         date.setText(new SimpleDateFormat("EEEE, d MMMM", Locale.US).format(new Date()));
         date.setTextColor(Color.WHITE);

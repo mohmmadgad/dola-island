@@ -21,7 +21,7 @@ public class WidgetsActivity extends Activity {
         b.setAllCaps(false);
         b.setBackgroundTintList(null);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(Color.argb(110, 60, 60, 80));
+        g.setColor(Color.argb(220, 45, 45, 60));
         g.setCornerRadius(dp(26));
         b.setBackground(g);
         b.setOnClickListener(v -> {
