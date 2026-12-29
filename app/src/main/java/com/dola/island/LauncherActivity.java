@@ -124,8 +124,8 @@ public class LauncherActivity extends Activity {
         int screenW = getResources().getDisplayMetrics().widthPixels;
         int perPage = 24;
         int homePages = (int) Math.ceil(allApps.size() / (double) perPage);
-        pageCount = homePages + 1;
-        for (int pg = 0; pg < homePages; pg++) {
+        pageCount = homePages + 2;
+        pages.addView(makeSpecialPage(), new LinearLayout.LayoutParams(screenW, -1)); for (int pg = 0; pg < homePages; pg++) {
             LinearLayout page = new LinearLayout(this);
             page.setOrientation(LinearLayout.VERTICAL);
             page.setPadding(dp(14), dp(4), dp(14), 0);
