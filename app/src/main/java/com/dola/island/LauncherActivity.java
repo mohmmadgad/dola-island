@@ -131,7 +131,7 @@ public class LauncherActivity extends Activity {
             page.setPadding(dp(14), dp(4), dp(14), 0); page.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
             for (int row = 0; row < 6; row++) {
                 LinearLayout r = new LinearLayout(this);
-                r.setOrientation(LinearLayout.HORIZONTAL);
+                r.setOrientation(LinearLayout.HORIZONTAL); r.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
                 for (int col = 0; col < 4; col++) {
                     int idx = pg * perPage + row * 4 + col;
                     if (idx < allApps.size()) r.addView(makeIcon(allApps.get(idx), true));
@@ -156,7 +156,7 @@ public class LauncherActivity extends Activity {
         list.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0; i < allApps.size(); i += 4) {
             LinearLayout r = new LinearLayout(this);
-            r.setOrientation(LinearLayout.HORIZONTAL);
+            r.setOrientation(LinearLayout.HORIZONTAL); r.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
             for (int col = 0; col < 4; col++) {
                 if (i + col < allApps.size()) r.addView(makeIcon(allApps.get(i + col), true));
                 else r.addView(emptyCell());
@@ -189,7 +189,7 @@ public class LauncherActivity extends Activity {
     private View emptyCell() {
         View v = new View(this);
         int cell = getResources().getDisplayMetrics().widthPixels / 4 - dp(10);
-        v.setLayoutParams(new LinearLayout.LayoutParams(cell, dp(84)));
+        v.setLayoutParams(new LinearLayout.LayoutParams(cell, dp(84))); v.setOnLongClickListener(x -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
         return v;
     }
     private View makeIcon(ResolveInfo app, boolean withLabel) {
