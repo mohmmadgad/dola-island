@@ -60,7 +60,7 @@ public class LauncherActivity extends Activity {
         clock.setTextSize(58);
         clock.setGravity(Gravity.CENTER);
         clock.setShadowLayer(8, 0, 2, Color.BLACK);
-        root.addView(clock);
+        root.addView(clock); clock.setOnLongClickListener(v -> { int m = (getSharedPreferences("dola", MODE_PRIVATE).getInt("vitra", 1) + 1) % 4; getSharedPreferences("dola", MODE_PRIVATE).edit().putInt("vitra", m).apply(); recreate(); return true; });
         TextView widget = new TextView(this);
         widget.setText("Battery  " + batteryPercent() + "%    Dola Island");
         widget.setTextColor(Color.WHITE);
