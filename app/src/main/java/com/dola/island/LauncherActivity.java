@@ -137,7 +137,7 @@ public class LauncherActivity extends Activity {
                     if (idx < allApps.size()) r.addView(makeIcon(allApps.get(idx), true));
                     else r.addView(emptyCell());
                 }
-                page.addView(r);
+                page.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
             }
             pages.addView(page, new LinearLayout.LayoutParams(screenW, -1));
         }
@@ -201,7 +201,7 @@ public class LauncherActivity extends Activity {
         box.setLayoutParams(new LinearLayout.LayoutParams(cell, -2));
         ImageView icon = new ImageView(this);
         icon.setImageDrawable(app.loadIcon(getPackageManager()));
-        int iconSize = withLabel ? dp(54) : dp(60); box.addView(icon, new LinearLayout.LayoutParams(iconSize, iconSize));
+        int iconSize = withLabel ? dp(60) : dp(60); box.addView(icon, new LinearLayout.LayoutParams(iconSize, iconSize));
         if (withLabel) {
             TextView label = new TextView(this);
             label.setText(app.loadLabel(getPackageManager()));
