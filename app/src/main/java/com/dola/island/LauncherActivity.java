@@ -101,7 +101,7 @@ public class LauncherActivity extends Activity {
         dockP.setMargins(dp(14), dp(4), dp(14), dp(16));
         root.addView(dock, dockP);
         setContentView(root);
-        root.setOnLongClickListener(v -> { pickWidget(); return true; }); pager.setOnLongClickListener(v -> { pickWidget(); return true; }); pages.setOnLongClickListener(v -> { pickWidget(); return true; }); widgetManager = AppWidgetManager.getInstance(this); widgetHost = new AppWidgetHost(this, 1024); widgetHost.startListening(); widgetBox = new FrameLayout(this); FrameLayout.LayoutParams wp = new FrameLayout.LayoutParams(-1, dp(190)); wp.gravity = Gravity.TOP; wp.setMargins(dp(14), dp(46), dp(14), 0); root.addView(widgetBox, wp); int savedWidget = getSharedPreferences("dola", MODE_PRIVATE).getInt("hostWidget", -1); if (savedWidget != -1) showWidget(savedWidget); loadApps(dock);
+        root.setOnLongClickListener(v -> { pickWidget(); return true; }); pager.setOnLongClickListener(v -> { pickWidget(); return true; }); pages.setOnLongClickListener(v -> { pickWidget(); return true; }); widgetManager = AppWidgetManager.getInstance(this); widgetHost = new AppWidgetHost(this, 1024); widgetHost.startListening(); widgetBox = new FrameLayout(this); LinearLayout.LayoutParams widgetParams = new LinearLayout.LayoutParams(-1, dp(190)); widgetParams.setMargins(dp(14), dp(6), dp(14), 0); widgetBox.setVisibility(View.GONE); root.addView(widgetBox, 0, widgetParams); int savedWidget = getSharedPreferences("dola", MODE_PRIVATE).getInt("hostWidget", -1); if (savedWidget != -1) showWidget(savedWidget); loadApps(dock);
         pager.setOnTouchListener((v, e) -> {
             if (e.getAction() == MotionEvent.ACTION_UP) {
                 int w = getResources().getDisplayMetrics().widthPixels;
@@ -295,13 +295,13 @@ public class LauncherActivity extends Activity {
     private void showWidget(int id) {
         AppWidgetProviderInfo info = widgetManager.getAppWidgetInfo(id);
         if (info == null) return;
-        widgetBox.removeAllViews();
+        widgetBox.removeAllViews(); widgetBox.setVisibility(View.VISIBLE);
         AppWidgetHostView view = widgetHost.createView(this, id, info);
         view.setAppWidget(id, info);
         view.setOnLongClickListener(v -> {
             widgetHost.deleteAppWidgetId(id);
             getSharedPreferences("dola", MODE_PRIVATE).edit().remove("hostWidget").apply();
-            widgetBox.removeAllViews();
+            widgetBox.removeAllViews(); widgetBox.setVisibility(View.VISIBLE);
             return true;
         });
         widgetBox.addView(view, new FrameLayout.LayoutParams(-1, -1));
