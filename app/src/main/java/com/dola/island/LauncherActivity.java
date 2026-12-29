@@ -97,7 +97,7 @@ public class LauncherActivity extends Activity {
                 int w = getResources().getDisplayMetrics().widthPixels;
                 int page = Math.round((float) pager.getScrollX() / w);
                 page = Math.max(0, Math.min(page, pageCount - 1));
-                pager.post(() -> pager.smoothScrollTo(page * w, 0));
+                final int target = page; pager.post(() -> pager.smoothScrollTo(target * w, 0));
                 updateDots(page);
             }
             return false;
