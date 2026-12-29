@@ -306,6 +306,22 @@ public class LauncherActivity extends Activity {
         });
         widgetBox.addView(view, new FrameLayout.LayoutParams(-1, -1));
     }
+        private final android.os.Handler touchHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private float downX, downY;
+    private final Runnable longPressRun = () -> pickWidget();
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+            downX = e.getX(); downY = e.getY();
+            touchHandler.postDelayed(longPressRun, 650);
+        } else if (e.getAction() == android.view.MotionEvent.ACTION_MOVE) {
+            if (Math.abs(e.getX() - downX) > 40 || Math.abs(e.getY() - downY) > 40)
+                touchHandler.removeCallbacks(longPressRun);
+        } else if (e.getAction() == android.view.MotionEvent.ACTION_UP
+                || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+            touchHandler.removeCallbacks(longPressRun);
+        }
+        return super.dispatchTouchEvent(e);
+    }
     @Override public void onBackPressed() {
         int w = getResources().getDisplayMetrics().widthPixels;
         pager.smoothScrollTo(0, 0);
