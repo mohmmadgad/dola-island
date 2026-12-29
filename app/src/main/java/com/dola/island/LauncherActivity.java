@@ -233,7 +233,7 @@ public class LauncherActivity extends Activity {
         TextView clock = new TextView(this);
         clock.setText(new SimpleDateFormat("HH:mm", Locale.US).format(new Date()));
         clock.setTextColor(Color.WHITE);
-        clock.setTextSize(76);
+        clock.setTextSize(76); clock.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
         clock.setGravity(Gravity.CENTER);
         clock.setShadowLayer(8, 0, 2, Color.BLACK);
         page.addView(clock);
@@ -255,7 +255,7 @@ public class LauncherActivity extends Activity {
             }
             page.addView(row);
         }
-        return page;
+        TextView widgetText = new TextView(this); int wt = getSharedPreferences("dola", MODE_PRIVATE).getInt("widget", 1); widgetText.setText(wt == 2 ? "Battery " + batteryPercent() + "%" : wt == 3 ? new SimpleDateFormat("d MMMM yyyy", Locale.US).format(new Date()) : wt == 1 ? "Clock " + new SimpleDateFormat("HH:mm", Locale.US).format(new Date()) : ""); widgetText.setTextColor(Color.WHITE); widgetText.setTextSize(20); widgetText.setGravity(Gravity.CENTER); widgetText.setPadding(dp(14), dp(18), dp(14), dp(18)); widgetText.setBackground(rounded(Color.argb(100, 0, 0, 0), 28)); page.addView(widgetText); return page;
     }
     @Override public void onBackPressed() {
         int w = getResources().getDisplayMetrics().widthPixels;
