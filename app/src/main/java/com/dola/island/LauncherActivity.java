@@ -1,6 +1,7 @@
 // File: app/src/main/java/com/dola/island/LauncherActivity.java
 package com.dola.island;
 import android.app.Activity;
+import android.widget.FrameLayout;
 import android.appwidget.AppWidgetHost;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetHostView;
