@@ -8,12 +8,10 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.BatteryManager;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
-import android.widget.EditText;
-import android.widget.GridLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -24,10 +22,11 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 public class LauncherActivity extends Activity {
-    private GridLayout grid;
-    private EditText search;
-    private TextView searchPill;
+    private LinearLayout pages;
+    private LinearLayout dots;
+    private HorizontalScrollView pager;
     private List<ResolveInfo> allApps = new ArrayList<>();
+    private int pageCount = 1;
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density);
     }
@@ -40,88 +39,81 @@ public class LauncherActivity extends Activity {
     private int batteryPercent() {
         Intent i = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (i == null) return 0;
-        int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0);
-        int scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-        return level * 100 / scale;
+        return i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100
+            / i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
     }
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(52), dp(18), dp(14));
+        root.setPadding(0, dp(44), 0, dp(10));
         TextView date = new TextView(this);
         date.setText(new SimpleDateFormat("EEEE, d MMMM", Locale.US).format(new Date()));
         date.setTextColor(Color.WHITE);
-        date.setTextSize(17);
+        date.setTextSize(16);
         date.setGravity(Gravity.CENTER);
+        date.setShadowLayer(6, 0, 2, Color.BLACK);
         root.addView(date);
         TextView clock = new TextView(this);
         clock.setText(new SimpleDateFormat("HH:mm", Locale.US).format(new Date()));
         clock.setTextColor(Color.WHITE);
-        clock.setTextSize(72);
+        clock.setTextSize(58);
         clock.setGravity(Gravity.CENTER);
+        clock.setShadowLayer(8, 0, 2, Color.BLACK);
         root.addView(clock);
-        LinearLayout widget = new LinearLayout(this);
-        widget.setOrientation(LinearLayout.HORIZONTAL);
+        TextView widget = new TextView(this);
+        widget.setText("Battery  " + batteryPercent() + "%    Dola Island");
+        widget.setTextColor(Color.WHITE);
+        widget.setTextSize(14);
         widget.setGravity(Gravity.CENTER);
-        widget.setPadding(dp(14), dp(12), dp(14), dp(12));
+        widget.setPadding(dp(14), dp(10), dp(14), dp(10));
         widget.setBackground(rounded(Color.argb(90, 0, 0, 0), 24));
-        TextView w = new TextView(this);
-        w.setText("Battery  " + batteryPercent() + "%    Dola Island");
-        w.setTextColor(Color.WHITE);
-        w.setTextSize(15);
-        widget.addView(w);
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, -2);
-        wp.setMargins(0, dp(10), 0, dp(18));
+        wp.setMargins(dp(18), dp(6), dp(18), dp(10));
         root.addView(widget, wp);
-        search = new EditText(this);
-        search.setHint("Search");
-        search.setHintTextColor(Color.LTGRAY);
-        search.setTextColor(Color.WHITE);
-        search.setSingleLine(true);
-        search.setVisibility(View.GONE);
-        search.setPadding(dp(16), dp(10), dp(16), dp(10));
-        search.setBackground(rounded(Color.argb(120, 0, 0, 0), 20));
-        root.addView(search);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(false);
-        grid = new GridLayout(this);
-        grid.setColumnCount(4);
-        scroll.addView(grid);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
-        searchPill = new TextView(this);
-        searchPill.setText("Search");
-        searchPill.setTextColor(Color.WHITE);
-        searchPill.setTextSize(13);
-        searchPill.setGravity(Gravity.CENTER);
-        searchPill.setPadding(dp(14), dp(5), dp(14), dp(5));
-        searchPill.setBackground(rounded(Color.argb(90, 0, 0, 0), 20));
-        LinearLayout pillRow = new LinearLayout(this);
-        pillRow.setGravity(Gravity.CENTER);
-        pillRow.addView(searchPill);
-        root.addView(pillRow);
+        pager = new HorizontalScrollView(this);
+        pager.setHorizontalScrollBarEnabled(false);
+        pages = new LinearLayout(this);
+        pages.setOrientation(LinearLayout.HORIZONTAL);
+        pager.addView(pages);
+        root.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1f));
+        dots = new LinearLayout(this);
+        dots.setOrientation(LinearLayout.HORIZONTAL);
+        dots.setGravity(Gravity.CENTER);
+        dots.setPadding(0, dp(6), 0, dp(6));
+        root.addView(dots);
         LinearLayout dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER);
-        dock.setPadding(dp(6), dp(8), dp(6), dp(8));
+        dock.setPadding(dp(6), dp(6), dp(6), dp(6));
         dock.setBackground(rounded(Color.argb(80, 255, 255, 255), 30));
         LinearLayout.LayoutParams dockP = new LinearLayout.LayoutParams(-1, -2);
-        dockP.setMargins(0, dp(10), 0, 0);
+        dockP.setMargins(dp(14), 0, dp(14), 0);
         root.addView(dock, dockP);
         setContentView(root);
         loadApps(dock);
-        searchPill.setOnClickListener(v -> {
-            boolean show = search.getVisibility() != View.VISIBLE;
-            search.setVisibility(show ? View.VISIBLE : View.GONE);
-            if (!show) { search.setText(""); showApps("", true); }
-        });
-        search.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int c, int d) {}
-            public void onTextChanged(CharSequence s, int a, int c, int d) {
-                showApps(s.toString().toLowerCase(), s.length() == 0);
+        pager.setOnTouchListener((v, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_UP) {
+                int w = getResources().getDisplayMetrics().widthPixels;
+                int page = Math.round((float) pager.getScrollX() / w);
+                page = Math.max(0, Math.min(page, pageCount - 1));
+                pager.post(() -> pager.smoothScrollTo(page * w, 0));
+                updateDots(page);
             }
-            public void afterTextChanged(Editable s) {}
+            return false;
         });
+    }
+    private void updateDots(int current) {
+        dots.removeAllViews();
+        for (int i = 0; i < pageCount; i++) {
+            TextView d = new TextView(this);
+            d.setText(i == current ? "●" : "○");
+            d.setTextColor(Color.WHITE);
+            d.setTextSize(10);
+            d.setPadding(dp(3), 0, dp(3), 0);
+            d.setShadowLayer(4, 0, 1, Color.BLACK);
+            dots.addView(d);
+        }
     }
     private void loadApps(LinearLayout dock) {
         Intent intent = new Intent(Intent.ACTION_MAIN);
@@ -129,7 +121,52 @@ public class LauncherActivity extends Activity {
         allApps = getPackageManager().queryIntentActivities(intent, 0);
         allApps.sort((a, b) -> a.loadLabel(getPackageManager()).toString()
             .compareToIgnoreCase(b.loadLabel(getPackageManager()).toString()));
-        showApps("", true);
+        int screenW = getResources().getDisplayMetrics().widthPixels;
+        int perPage = 20;
+        int homePages = (int) Math.ceil(allApps.size() / (double) perPage);
+        pageCount = homePages + 1;
+        for (int pg = 0; pg < homePages; pg++) {
+            LinearLayout page = new LinearLayout(this);
+            page.setOrientation(LinearLayout.VERTICAL);
+            page.setPadding(dp(14), dp(4), dp(14), 0);
+            for (int row = 0; row < 5; row++) {
+                LinearLayout r = new LinearLayout(this);
+                r.setOrientation(LinearLayout.HORIZONTAL);
+                for (int col = 0; col < 4; col++) {
+                    int idx = pg * perPage + row * 4 + col;
+                    if (idx < allApps.size()) r.addView(makeIcon(allApps.get(idx), true));
+                    else r.addView(emptyCell());
+                }
+                page.addView(r);
+            }
+            pages.addView(page, new LinearLayout.LayoutParams(screenW, -1));
+        }
+        LinearLayout library = new LinearLayout(this);
+        library.setOrientation(LinearLayout.VERTICAL);
+        library.setPadding(dp(14), dp(4), dp(14), 0);
+        TextView title = new TextView(this);
+        title.setText("App Library");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(24);
+        title.setShadowLayer(6, 0, 2, Color.BLACK);
+        library.addView(title);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < allApps.size(); i += 4) {
+            LinearLayout r = new LinearLayout(this);
+            r.setOrientation(LinearLayout.HORIZONTAL);
+            for (int col = 0; col < 4; col++) {
+                if (i + col < allApps.size()) r.addView(makeIcon(allApps.get(i + col), true));
+                else r.addView(emptyCell());
+            }
+            list.addView(r);
+        }
+        scroll.addView(list);
+        library.addView(scroll);
+        pages.addView(library, new LinearLayout.LayoutParams(screenW, -1));
+        updateDots(0);
         String[] wanted = {"com.android.dialer", "com.google.android.dialer",
             "com.android.mms", "com.google.android.apps.messaging",
             "com.android.camera", "com.oplus.camera",
@@ -149,26 +186,22 @@ public class LauncherActivity extends Activity {
             dock.addView(makeIcon(allApps.get(i), false));
         }
     }
-    private void showApps(String filter, boolean homeOnly) {
-        grid.removeAllViews();
-        int count = 0;
-        for (ResolveInfo app : allApps) {
-            String label = app.loadLabel(getPackageManager()).toString();
-            if (!filter.isEmpty() && !label.toLowerCase().contains(filter)) continue;
-            if (homeOnly && count >= 20) break;
-            grid.addView(makeIcon(app, true));
-            count++;
-        }
+    private View emptyCell() {
+        View v = new View(this);
+        int cell = getResources().getDisplayMetrics().widthPixels / 4 - dp(10);
+        v.setLayoutParams(new LinearLayout.LayoutParams(cell, dp(84)));
+        return v;
     }
     private View makeIcon(ResolveInfo app, boolean withLabel) {
-        int cell = getResources().getDisplayMetrics().widthPixels / 4 - dp(12);
+        int cell = getResources().getDisplayMetrics().widthPixels / 4 - dp(10);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
-        box.setPadding(dp(4), dp(7), dp(4), dp(7));
+        box.setPadding(dp(2), dp(6), dp(2), dp(6));
+        box.setLayoutParams(new LinearLayout.LayoutParams(cell, -2));
         ImageView icon = new ImageView(this);
         icon.setImageDrawable(app.loadIcon(getPackageManager()));
-        box.addView(icon, new LinearLayout.LayoutParams(dp(58), dp(58)));
+        box.addView(icon, new LinearLayout.LayoutParams(dp(54), dp(54)));
         if (withLabel) {
             TextView label = new TextView(this);
             label.setText(app.loadLabel(getPackageManager()));
@@ -176,12 +209,9 @@ public class LauncherActivity extends Activity {
             label.setTextSize(11);
             label.setGravity(Gravity.CENTER);
             label.setMaxLines(1);
+            label.setShadowLayer(4, 0, 1, Color.BLACK);
             box.addView(label, new LinearLayout.LayoutParams(cell, -2));
         }
-        box.setLayoutParams(new GridLayout.LayoutParams(
-            GridLayout.spec(GridLayout.UNDEFINED),
-            GridLayout.spec(GridLayout.UNDEFINED)));
-        box.getLayoutParams().width = cell;
         box.setOnClickListener(v -> {
             Intent launch = getPackageManager()
                 .getLaunchIntentForPackage(app.activityInfo.packageName);
@@ -190,10 +220,8 @@ public class LauncherActivity extends Activity {
         return box;
     }
     @Override public void onBackPressed() {
-        if (search.getVisibility() == View.VISIBLE) {
-            search.setVisibility(View.GONE);
-            search.setText("");
-            showApps("", true);
-        }
+        int w = getResources().getDisplayMetrics().widthPixels;
+        pager.smoothScrollTo(0, 0);
+        updateDots(0);
     }
 }
