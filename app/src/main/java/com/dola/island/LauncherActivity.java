@@ -225,7 +225,7 @@ public class LauncherActivity extends Activity {
         box.setOnClickListener(v -> {
             Intent launch = getPackageManager()
                 .getLaunchIntentForPackage(app.activityInfo.packageName);
-            if (launch != null) startActivity(launch);
+            if (launch != null) { startActivity(launch); overridePendingTransition(R.anim.app_open, R.anim.app_close); }
         });
         box.setOnLongClickListener(v -> { java.util.Set<String> set = new java.util.HashSet<>(getSharedPreferences("dola", MODE_PRIVATE).getStringSet("folder", new java.util.HashSet<>())); set.add(app.activityInfo.packageName); getSharedPreferences("dola", MODE_PRIVATE).edit().putStringSet("folder", set).apply(); startActivity(new Intent(this, FolderActivity.class)); return true; }); return box;
     }
