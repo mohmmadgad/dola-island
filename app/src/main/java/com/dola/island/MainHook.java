@@ -1,4 +1,3 @@
-// File: app/src/main/java/com/dola/island/MainHook.java
 package com.dola.island;
 import android.animation.ValueAnimator;
 import android.app.Application;
