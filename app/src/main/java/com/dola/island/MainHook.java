@@ -1,10 +1,16 @@
+// File: app/src/main/java/com/dola/island/MainHook.java
 package com.dola.island;
 import android.animation.ValueAnimator;
 import android.app.Application;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
+import android.media.AudioManager;
+import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -12,61 +18,117 @@ import android.view.Gravity;
 import android.view.WindowManager;
 import android.widget.TextView;
 import io.github.libxposed.api.XposedModule;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 public class MainHook extends XposedModule {
     private static boolean added = false;
-    private boolean expanded = false;
+    private TextView island;
+    private WindowManager wm;
+    private WindowManager.LayoutParams p;
+    private Context ctx;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean manual = false;
+    private boolean chargingShow = false;
     @Override public void onPackageLoaded(PackageLoadedParam param) {
         if (!"com.android.systemui".equals(param.getPackageName())) return;
         try {
             hook(Application.class.getDeclaredMethod("onCreate")).intercept(chain -> {
                 Object result = chain.proceed();
-                Context ctx = (Context) chain.getThisObject();
-                new Handler(Looper.getMainLooper()).postDelayed(() -> addIsland(ctx), 2000);
+                Context c = (Context) chain.getThisObject();
+                handler.postDelayed(() -> addIsland(c), 2000);
                 return result;
             });
         } catch (Throwable t) { Log.e("DolaIsland", "hook failed", t); }
     }
-    private int dp(Context c, int v) {
-        return (int) (v * c.getResources().getDisplayMetrics().density);
+    private int dp(int v) {
+        return (int) (v * ctx.getResources().getDisplayMetrics().density);
     }
-    private void addIsland(Context ctx) {
+    private void resize(int w, int h) {
+        int fromW = p.width, fromH = p.height;
+        ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
+        a.setDuration(350);
+        a.addUpdateListener(an -> {
+            float f = (float) an.getAnimatedValue();
+            p.width = (int) (fromW + (dp(w) - fromW) * f);
+            p.height = (int) (fromH + (dp(h) - fromH) * f);
+            try { wm.updateViewLayout(island, p); } catch (Throwable ignored) {}
+        });
+        a.start();
+    }
+    private String clock() {
+        return new SimpleDateFormat("HH:mm", Locale.US).format(new Date());
+    }
+    private void showSmall() {
+        if (chargingShow || manual) return;
+        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        if (am != null && am.isMusicActive()) {
+            island.setText("Music  " + clock());
+            resize(210, 40);
+        } else {
+            island.setText("Dola  " + clock());
+            resize(130, 36);
+        }
+    }
+    private void addIsland(Context c) {
         if (added) return;
         try {
-            WindowManager wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
-            TextView island = new TextView(ctx);
-            island.setText("●  Dola");
+            ctx = c;
+            wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
+            island = new TextView(ctx);
+            island.setText("Dola  " + clock());
             island.setTextColor(Color.WHITE);
             island.setTextSize(14);
             island.setGravity(Gravity.CENTER);
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(Color.BLACK);
-            bg.setCornerRadius(dp(ctx, 50));
+            bg.setCornerRadius(dp(50));
             island.setBackground(bg);
-            WindowManager.LayoutParams p = new WindowManager.LayoutParams(
-                dp(ctx, 130), dp(ctx, 36),
+            p = new WindowManager.LayoutParams(
+                dp(130), dp(36),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT);
             p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-            p.y = dp(ctx, 6);
+            p.y = dp(6);
             island.setOnClickListener(v -> {
-                expanded = !expanded;
-                island.setText(expanded ? "🎵  Dola Island\nدوس تاني عشان تصغر" : "●  Dola");
-                int fromW = p.width, toW = dp(ctx, expanded ? 300 : 130);
-                int fromH = p.height, toH = dp(ctx, expanded ? 84 : 36);
-                ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
-                a.setDuration(350);
-                a.addUpdateListener(an -> {
-                    float f = (float) an.getAnimatedValue();
-                    p.width = (int) (fromW + (toW - fromW) * f);
-                    p.height = (int) (fromH + (toH - fromH) * f);
-                    try { wm.updateViewLayout(island, p); } catch (Throwable ignored) {}
-                });
-                a.start();
+                manual = !manual;
+                if (manual) {
+                    island.setText("Dola Island\n" + clock());
+                    resize(260, 72);
+                } else {
+                    showSmall();
+                }
             });
             wm.addView(island, p);
             added = true;
-            Log.i("DolaIsland", "Island added");
+            handler.postDelayed(new Runnable() {
+                @Override public void run() {
+                    showSmall();
+                    handler.postDelayed(this, 2000);
+                }
+            }, 2000);
+            BroadcastReceiver receiver = new BroadcastReceiver() {
+                @Override public void onReceive(Context context, Intent intent) {
+                    try {
+                        Intent battery = context.registerReceiver(null,
+                            new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                        int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, 0);
+                        int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                        int percent = level * 100 / scale;
+                        chargingShow = true;
+                        manual = false;
+                        island.setText("Charging\n" + percent + "%");
+                        resize(260, 72);
+                        handler.postDelayed(() -> {
+                            chargingShow = false;
+                            showSmall();
+                        }, 3500);
+                    } catch (Throwable t) { Log.e("DolaIsland", "battery failed", t); }
+                }
+            };
+            ctx.registerReceiver(receiver, new IntentFilter(Intent.ACTION_POWER_CONNECTED));
+            Log.i("DolaIsland", "Island added v2");
         } catch (Throwable t) { Log.e("DolaIsland", "addIsland failed", t); }
     }
 }
