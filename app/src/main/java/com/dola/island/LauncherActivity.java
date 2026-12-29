@@ -219,6 +219,44 @@ public class LauncherActivity extends Activity {
         });
         box.setOnLongClickListener(v -> { java.util.Set<String> set = new java.util.HashSet<>(getSharedPreferences("dola", MODE_PRIVATE).getStringSet("folder", new java.util.HashSet<>())); set.add(app.activityInfo.packageName); getSharedPreferences("dola", MODE_PRIVATE).edit().putStringSet("folder", set).apply(); startActivity(new Intent(this, FolderActivity.class)); return true; }); return box;
     }
+    private android.view.View makeSpecialPage() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(18), dp(10), dp(18), 0);
+        TextView date = new TextView(this);
+        date.setText(new SimpleDateFormat("EEEE, d MMMM", Locale.US).format(new Date()));
+        date.setTextColor(Color.WHITE);
+        date.setTextSize(17);
+        date.setGravity(Gravity.CENTER);
+        date.setShadowLayer(6, 0, 2, Color.BLACK);
+        page.addView(date);
+        TextView clock = new TextView(this);
+        clock.setText(new SimpleDateFormat("HH:mm", Locale.US).format(new Date()));
+        clock.setTextColor(Color.WHITE);
+        clock.setTextSize(76);
+        clock.setGravity(Gravity.CENTER);
+        clock.setShadowLayer(8, 0, 2, Color.BLACK);
+        page.addView(clock);
+        String[] folders = {"Folder", "Social", "Tools", "Media", "Games", "Work", "Root", "More"};
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < 4; c++) {
+                TextView f = new TextView(this);
+                f.setText(folders[r * 4 + c]);
+                f.setTextColor(Color.WHITE);
+                f.setTextSize(13);
+                f.setGravity(Gravity.CENTER);
+                f.setBackground(rounded(Color.argb(100, 255, 255, 255), 24));
+                f.setOnClickListener(v -> startActivity(new Intent(this, FolderActivity.class)));
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(84), 1f);
+                p.setMargins(dp(6), dp(6), dp(6), dp(6));
+                row.addView(f, p);
+            }
+            page.addView(row);
+        }
+        return page;
+    }
     @Override public void onBackPressed() {
         int w = getResources().getDisplayMetrics().widthPixels;
         pager.smoothScrollTo(0, 0);
