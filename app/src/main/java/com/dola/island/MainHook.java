@@ -67,7 +67,7 @@ public class MainHook extends XposedModule {
             resize(210, 40);
         } else {
             island.setText("Dola  " + clock());
-            resize(130, 36);
+            resize(124, 32);
         }
     }
     private void addIsland(Context c) {
@@ -85,12 +85,12 @@ public class MainHook extends XposedModule {
             bg.setCornerRadius(dp(50));
             island.setBackground(bg);
             p = new WindowManager.LayoutParams(
-                dp(130), dp(36),
+                dp(124), dp(32),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT);
             p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-            p.y = dp(6);
+            p.y = 0;
             island.setOnClickListener(v -> {
                 manual = !manual;
                 if (manual) {
@@ -100,7 +100,7 @@ public class MainHook extends XposedModule {
                     showSmall();
                 }
             });
-            wm.addView(island, p);
+            island.setOnLongClickListener(v -> { island.setVisibility(android.view.View.GONE); handler.postDelayed(() -> island.setVisibility(android.view.View.VISIBLE), 30000); return true; }); wm.addView(island, p);
             added = true;
             handler.postDelayed(new Runnable() {
                 @Override public void run() {
