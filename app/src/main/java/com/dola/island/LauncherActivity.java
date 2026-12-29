@@ -70,7 +70,7 @@ public class LauncherActivity extends Activity {
         widget.setBackground(rounded(Color.argb(90, 0, 0, 0), 24));
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, -2);
         wp.setMargins(dp(18), dp(6), dp(18), dp(10));
-        root.addView(widget, wp);
+        root.addView(widget, wp); widget.setOnClickListener(v -> startActivity(new Intent(this, ControlCenterActivity.class)));
         pager = new HorizontalScrollView(this);
         pager.setHorizontalScrollBarEnabled(false);
         pages = new LinearLayout(this);
