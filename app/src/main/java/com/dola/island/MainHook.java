@@ -95,7 +95,7 @@ public class MainHook extends XposedModule {
                 manual = !manual;
                 if (manual) {
                     island.setText("Dola Island\n" + clock());
-                    resize(260, 72);
+                    resize(240, 64); handler.postDelayed(() -> { manual = false; showSmall(); }, 3000);
                 } else {
                     showSmall();
                 }
@@ -119,7 +119,7 @@ public class MainHook extends XposedModule {
                         chargingShow = true;
                         manual = false;
                         island.setText("Charging\n" + percent + "%");
-                        resize(260, 72);
+                        resize(240, 64); handler.postDelayed(() -> { manual = false; showSmall(); }, 3000);
                         handler.postDelayed(() -> {
                             chargingShow = false;
                             showSmall();

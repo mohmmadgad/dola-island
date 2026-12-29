@@ -45,7 +45,7 @@ public class LauncherActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        root.setOrientation(LinearLayout.VERTICAL); root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         root.setPadding(0, dp(44), 0, dp(10));
         TextView date = new TextView(this);
         date.setText(new SimpleDateFormat("EEEE, d MMMM", Locale.US).format(new Date()));
@@ -74,7 +74,7 @@ public class LauncherActivity extends Activity {
         pager = new HorizontalScrollView(this);
         pager.setHorizontalScrollBarEnabled(false);
         pages = new LinearLayout(this);
-        pages.setOrientation(LinearLayout.HORIZONTAL);
+        pages.setOrientation(LinearLayout.HORIZONTAL); pages.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         pager.addView(pages);
         root.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1f));
         dots = new LinearLayout(this);
