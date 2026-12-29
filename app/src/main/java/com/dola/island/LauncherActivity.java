@@ -233,7 +233,7 @@ public class LauncherActivity extends Activity {
         TextView clock = new TextView(this);
         clock.setText(new SimpleDateFormat("HH:mm", Locale.US).format(new Date()));
         clock.setTextColor(Color.WHITE);
-        clock.setTextSize(76); clock.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
+        clock.setTextSize(76); clock.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; }); clock.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
         clock.setGravity(Gravity.CENTER);
         clock.setShadowLayer(8, 0, 2, Color.BLACK);
         page.addView(clock);
