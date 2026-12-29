@@ -91,7 +91,7 @@ public class LauncherActivity extends Activity {
         dots.setOrientation(LinearLayout.HORIZONTAL);
         dots.setGravity(Gravity.CENTER);
         dots.setPadding(0, dp(6), 0, dp(6));
-        root.addView(dots); dots.setOnLongClickListener(v -> { startActivity(new Intent(this, ControlCenterActivity.class)); return true; });
+        root.addView(dots); dots.setOnClickListener(v -> startActivity(new Intent(this, SpotlightActivity.class))); dots.setOnLongClickListener(v -> { startActivity(new Intent(this, ControlCenterActivity.class)); return true; });
         LinearLayout dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER);
