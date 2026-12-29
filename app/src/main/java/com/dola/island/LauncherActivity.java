@@ -85,10 +85,10 @@ public class LauncherActivity extends Activity {
         LinearLayout dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER);
-        dock.setPadding(dp(6), dp(6), dp(6), dp(6));
-        dock.setBackground(rounded(Color.argb(80, 255, 255, 255), 30));
+        dock.setPadding(dp(8), dp(10), dp(8), dp(10));
+        dock.setBackground(rounded(Color.argb(110, 255, 255, 255), 34));
         LinearLayout.LayoutParams dockP = new LinearLayout.LayoutParams(-1, -2);
-        dockP.setMargins(dp(14), 0, dp(14), 0);
+        dockP.setMargins(dp(14), dp(4), dp(14), dp(16));
         root.addView(dock, dockP);
         setContentView(root);
         loadApps(dock);
@@ -201,7 +201,7 @@ public class LauncherActivity extends Activity {
         box.setLayoutParams(new LinearLayout.LayoutParams(cell, -2));
         ImageView icon = new ImageView(this);
         icon.setImageDrawable(app.loadIcon(getPackageManager()));
-        box.addView(icon, new LinearLayout.LayoutParams(dp(54), dp(54)));
+        int iconSize = withLabel ? dp(54) : dp(60); box.addView(icon, new LinearLayout.LayoutParams(iconSize, iconSize));
         if (withLabel) {
             TextView label = new TextView(this);
             label.setText(app.loadLabel(getPackageManager()));
