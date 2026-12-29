@@ -308,7 +308,7 @@ public class LauncherActivity extends Activity {
     }
         private final android.os.Handler touchHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private float downX, downY;
-    private final Runnable longPressRun = () -> pickWidget();
+    private final Runnable longPressRun = () -> {};
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
         if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) {
             downX = e.getX(); downY = e.getY();
