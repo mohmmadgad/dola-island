@@ -53,14 +53,14 @@ public class LauncherActivity extends Activity {
         date.setTextSize(16);
         date.setGravity(Gravity.CENTER);
         date.setShadowLayer(6, 0, 2, Color.BLACK);
-        root.addView(date);
+        date.setVisibility(View.GONE); root.addView(date);
         TextView clock = new TextView(this);
         clock.setText(new SimpleDateFormat("HH:mm", Locale.US).format(new Date()));
         clock.setTextColor(Color.WHITE);
         clock.setTextSize(58);
         clock.setGravity(Gravity.CENTER);
         clock.setShadowLayer(8, 0, 2, Color.BLACK);
-        root.addView(clock); clock.setOnLongClickListener(v -> { int m = (getSharedPreferences("dola", MODE_PRIVATE).getInt("vitra", 1) + 1) % 4; getSharedPreferences("dola", MODE_PRIVATE).edit().putInt("vitra", m).apply(); recreate(); return true; });
+        clock.setVisibility(View.GONE); root.addView(clock); clock.setOnLongClickListener(v -> { int m = (getSharedPreferences("dola", MODE_PRIVATE).getInt("vitra", 1) + 1) % 4; getSharedPreferences("dola", MODE_PRIVATE).edit().putInt("vitra", m).apply(); recreate(); return true; });
         TextView widget = new TextView(this);
         widget.setText("Battery  " + batteryPercent() + "%    Dola Island");
         widget.setTextColor(Color.WHITE);
@@ -70,7 +70,7 @@ public class LauncherActivity extends Activity {
         widget.setBackground(rounded(Color.argb(90, 0, 0, 0), 24));
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, -2);
         wp.setMargins(dp(18), dp(6), dp(18), dp(10));
-        root.addView(widget, wp); widget.setOnClickListener(v -> startActivity(new Intent(this, ControlCenterActivity.class)));
+        widget.setVisibility(View.GONE); root.addView(widget, wp); dots.setOnLongClickListener(v -> { startActivity(new Intent(this, ControlCenterActivity.class)); return true; }); widget.setOnClickListener(v -> startActivity(new Intent(this, ControlCenterActivity.class)));
         pager = new HorizontalScrollView(this);
         pager.setHorizontalScrollBarEnabled(false);
         pages = new LinearLayout(this);
@@ -122,14 +122,14 @@ public class LauncherActivity extends Activity {
         allApps.sort((a, b) -> a.loadLabel(getPackageManager()).toString()
             .compareToIgnoreCase(b.loadLabel(getPackageManager()).toString()));
         int screenW = getResources().getDisplayMetrics().widthPixels;
-        int perPage = 20;
+        int perPage = 24;
         int homePages = (int) Math.ceil(allApps.size() / (double) perPage);
         pageCount = homePages + 1;
         for (int pg = 0; pg < homePages; pg++) {
             LinearLayout page = new LinearLayout(this);
             page.setOrientation(LinearLayout.VERTICAL);
             page.setPadding(dp(14), dp(4), dp(14), 0);
-            for (int row = 0; row < 5; row++) {
+            for (int row = 0; row < 6; row++) {
                 LinearLayout r = new LinearLayout(this);
                 r.setOrientation(LinearLayout.HORIZONTAL);
                 for (int col = 0; col < 4; col++) {
