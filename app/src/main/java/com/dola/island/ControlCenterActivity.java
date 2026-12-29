@@ -13,6 +13,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -27,17 +28,15 @@ public class ControlCenterActivity extends Activity {
         g.setCornerRadius(dp(radius));
         return g;
     }
-    private Button tile(String text, View.OnClickListener click) {
+    private Button tile(String text, int color, View.OnClickListener click) {
         Button b = new Button(this);
         b.setText(text);
         b.setTextColor(Color.WHITE);
-        b.setTextSize(15);
+        b.setTextSize(14);
         b.setAllCaps(false);
-        b.setBackground(rounded(Color.argb(110, 40, 40, 50), 28));
+        b.setBackgroundTintList(null);
+        b.setBackground(rounded(color, 26));
         b.setOnClickListener(click);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(72), 1f);
-        p.setMargins(dp(6), dp(6), dp(6), dp(6));
-        b.setLayoutParams(p);
         return b;
     }
     private LinearLayout row() {
@@ -45,84 +44,142 @@ public class ControlCenterActivity extends Activity {
         r.setOrientation(LinearLayout.HORIZONTAL);
         return r;
     }
+    private LinearLayout card() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(10), dp(10), dp(10), dp(10));
+        c.setBackground(rounded(Color.argb(90, 60, 60, 80), 30));
+        return c;
+    }
+    private LinearLayout.LayoutParams weight(int h) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, h, 1f);
+        p.setMargins(dp(5), dp(5), dp(5), dp(5));
+        return p;
+    }
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(54), dp(18), dp(18));
-        root.setBackgroundColor(Color.argb(190, 15, 15, 22)); root.setOnClickListener(v -> finish());
-        TextView title = new TextView(this);
-        title.setText("Control Center");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(24);
-        title.setGravity(Gravity.CENTER);
-        root.addView(title);
-        LinearLayout r1 = row();
-        r1.addView(tile("Wi-Fi\nON", v -> startActivity(new Intent(Settings.Panel.ACTION_WIFI))));
-        r1.addView(tile("Bluetooth", v -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))));
-        root.addView(r1);
-        LinearLayout r2 = row();
-        r2.addView(tile("Airplane", v -> startActivity(new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))));
-        r2.addView(tile("Flashlight", v -> toggleTorch()));
-        root.addView(r2);
-        LinearLayout r3 = row();
-        r3.addView(tile("Camera", v -> {
+        root.setPadding(dp(16), dp(48), dp(16), dp(16));
+        root.setBackgroundColor(Color.argb(200, 25, 28, 45));
+        LinearLayout top = row();
+        LinearLayout connect = card();
+        LinearLayout cr1 = row();
+        cr1.addView(tile("Airplane", Color.argb(255, 255, 149, 0),
+            v -> startActivity(new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))), weight(dp(62)));
+        cr1.addView(tile("Data", Color.argb(255, 52, 199, 89),
+            v -> startActivity(new Intent(Settings.ACTION_DATA_ROAMING_SETTINGS))), weight(dp(62)));
+        connect.addView(cr1);
+        LinearLayout cr2 = row();
+        cr2.addView(tile("Wi-Fi", Color.argb(255, 0, 122, 255),
+            v -> startActivity(new Intent(Settings.Panel.ACTION_WIFI))), weight(dp(62)));
+        cr2.addView(tile("Bluetooth", Color.argb(255, 0, 122, 255),
+            v -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))), weight(dp(62)));
+        connect.addView(cr2);
+        top.addView(connect, weight(-2));
+        LinearLayout music = card();
+        TextView song = new TextView(this);
+        song.setText("Music\nDola Island");
+        song.setTextColor(Color.WHITE);
+        song.setTextSize(16);
+        song.setGravity(Gravity.CENTER);
+        music.addView(song);
+        LinearLayout mr = row();
+        mr.addView(tile("<<", Color.argb(90, 255, 255, 255), v -> mediaKey(88)), weight(dp(54)));
+        mr.addView(tile("Play", Color.argb(90, 255, 255, 255), v -> mediaKey(85)), weight(dp(54)));
+        mr.addView(tile(">>", Color.argb(90, 255, 255, 255), v -> mediaKey(87)), weight(dp(54)));
+        music.addView(mr);
+        top.addView(music, weight(-2));
+        root.addView(top);
+        addMiddle(root);
+        addBottom(root);
+        setContentView(root);
+    }
+    private void mediaKey(int code) {
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
+        am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code));
+    }
+    private View verticalSlider(String label, int max, int progress,
+            SeekBar.OnSeekBarChangeListener listener) {
+        LinearLayout box = card();
+        box.setGravity(Gravity.CENTER);
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextColor(Color.WHITE);
+        t.setGravity(Gravity.CENTER);
+        box.addView(t);
+        FrameLayout frame = new FrameLayout(this);
+        SeekBar s = new SeekBar(this);
+        s.setMax(max);
+        s.setProgress(progress);
+        s.setSplitTrack(false);
+        s.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        s.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.argb(80, 255, 255, 255)));
+        s.setThumbTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        s.setRotation(270);
+        s.setOnSeekBarChangeListener(listener);
+        frame.addView(s, new FrameLayout.LayoutParams(dp(150), dp(48), Gravity.CENTER));
+        box.addView(frame, new LinearLayout.LayoutParams(-1, dp(160)));
+        return box;
+    }
+    private void addMiddle(LinearLayout root) {
+        LinearLayout mid = row();
+        mid.addView(verticalSlider("Brightness", 100, 70, new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int p, boolean u) {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.screenBrightness = Math.max(0.05f, p / 100f);
+                getWindow().setAttributes(lp);
+            }
+            public void onStartTrackingTouch(SeekBar s) {}
+            public void onStopTrackingTouch(SeekBar s) {}
+        }), weight(-2));
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        mid.addView(verticalSlider("Volume",
+            am.getStreamMaxVolume(AudioManager.STREAM_MUSIC),
+            am.getStreamVolume(AudioManager.STREAM_MUSIC),
+            new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(SeekBar s, int p, boolean u) {
+                    am.setStreamVolume(AudioManager.STREAM_MUSIC, p, 0);
+                }
+                public void onStartTrackingTouch(SeekBar s) {}
+                public void onStopTrackingTouch(SeekBar s) {}
+            }), weight(-2));
+        LinearLayout side = new LinearLayout(this);
+        side.setOrientation(LinearLayout.VERTICAL);
+        side.addView(tile("Screen\nMirroring", Color.argb(90, 60, 60, 80),
+            v -> startActivity(new Intent(Settings.ACTION_CAST_SETTINGS))), weight(dp(84)));
+        LinearLayout sr = row();
+        sr.addView(tile("Torch", Color.argb(90, 60, 60, 80), v -> toggleTorch()), weight(dp(72)));
+        sr.addView(tile("Camera", Color.argb(90, 60, 60, 80), v -> {
             Intent i = getPackageManager().getLaunchIntentForPackage("com.oplus.camera");
             if (i == null) i = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
             startActivity(i);
-        }));
-        r3.addView(tile("Music Play/Pause", v -> {
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            am.dispatchMediaKeyEvent(new android.view.KeyEvent(
-                android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
-            am.dispatchMediaKeyEvent(new android.view.KeyEvent(
-                android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
-        }));
-        root.addView(r3);
-        addSliders(root);
-        setContentView(root);
+        }), weight(dp(72)));
+        side.addView(sr);
+        mid.addView(side, weight(-2));
+        root.addView(mid);
     }
-    private void addSliders(LinearLayout root) {
-        TextView brightLabel = new TextView(this);
-        brightLabel.setText("Brightness");
-        brightLabel.setTextColor(Color.WHITE);
-        root.addView(brightLabel);
-        SeekBar bright = new SeekBar(this);
-        bright.setMax(100); bright.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.WHITE)); bright.setThumbTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
-        bright.setProgress(70);
-        bright.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
-                WindowManager.LayoutParams p = getWindow().getAttributes();
-                p.screenBrightness = Math.max(0.05f, progress / 100f);
-                getWindow().setAttributes(p);
-            }
-            public void onStartTrackingTouch(SeekBar s) {}
-            public void onStopTrackingTouch(SeekBar s) {}
-        });
-        root.addView(bright);
-        TextView volLabel = new TextView(this);
-        volLabel.setText("Volume");
-        volLabel.setTextColor(Color.WHITE);
-        root.addView(volLabel);
-        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        SeekBar vol = new SeekBar(this);
-        vol.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.WHITE)); vol.setThumbTintList(android.content.res.ColorStateList.valueOf(Color.WHITE)); vol.setMax(am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
-        vol.setProgress(am.getStreamVolume(AudioManager.STREAM_MUSIC));
-        vol.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
-                am.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0);
-            }
-            public void onStartTrackingTouch(SeekBar s) {}
-            public void onStopTrackingTouch(SeekBar s) {}
-        });
-        root.addView(vol);
+    private void addBottom(LinearLayout root) {
+        LinearLayout r = row();
+        r.addView(tile("Focus", Color.argb(90, 60, 60, 80),
+            v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))), weight(dp(64)));
+        r.addView(tile("Timer", Color.argb(90, 60, 60, 80), v -> {
+            Intent i = new Intent(android.provider.AlarmClock.ACTION_SET_TIMER);
+            i.putExtra(android.provider.AlarmClock.EXTRA_LENGTH, 300);
+            try { startActivity(i); } catch (Throwable ignored) {}
+        }), weight(dp(64)));
+        r.addView(tile("Calc", Color.argb(90, 60, 60, 80), v -> {
+            Intent i = getPackageManager().getLaunchIntentForPackage("com.coloros.calculator");
+            if (i != null) startActivity(i);
+        }), weight(dp(64)));
+        root.addView(r);
     }
     private void toggleTorch() {
         try {
             CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
-            String id = cm.getCameraIdList()[0];
             torchOn = !torchOn;
-            cm.setTorchMode(id, torchOn);
+            cm.setTorchMode(cm.getCameraIdList()[0], torchOn);
         } catch (Throwable ignored) {}
     }
 }
