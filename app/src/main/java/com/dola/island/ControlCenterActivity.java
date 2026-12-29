@@ -33,9 +33,9 @@ public class ControlCenterActivity extends Activity {
         b.setTextColor(Color.WHITE);
         b.setTextSize(15);
         b.setAllCaps(false);
-        b.setBackground(rounded(Color.argb(90, 255, 255, 255), 28));
+        b.setBackground(rounded(Color.argb(110, 40, 40, 50), 28));
         b.setOnClickListener(click);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(84), 1f);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(72), 1f);
         p.setMargins(dp(6), dp(6), dp(6), dp(6));
         b.setLayoutParams(p);
         return b;
@@ -50,7 +50,7 @@ public class ControlCenterActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), dp(54), dp(18), dp(18));
-        root.setBackgroundColor(Color.argb(170, 20, 20, 30));
+        root.setBackgroundColor(Color.argb(190, 15, 15, 22)); root.setOnClickListener(v -> finish());
         TextView title = new TextView(this);
         title.setText("Control Center");
         title.setTextColor(Color.WHITE);
@@ -58,7 +58,7 @@ public class ControlCenterActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         root.addView(title);
         LinearLayout r1 = row();
-        r1.addView(tile("Wi-Fi", v -> startActivity(new Intent(Settings.Panel.ACTION_WIFI))));
+        r1.addView(tile("Wi-Fi\nON", v -> startActivity(new Intent(Settings.Panel.ACTION_WIFI))));
         r1.addView(tile("Bluetooth", v -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))));
         root.addView(r1);
         LinearLayout r2 = row();
@@ -80,8 +80,6 @@ public class ControlCenterActivity extends Activity {
         }));
         root.addView(r3);
         addSliders(root);
-        Button close = tile("Close", v -> finish());
-        root.addView(close);
         setContentView(root);
     }
     private void addSliders(LinearLayout root) {
@@ -90,7 +88,7 @@ public class ControlCenterActivity extends Activity {
         brightLabel.setTextColor(Color.WHITE);
         root.addView(brightLabel);
         SeekBar bright = new SeekBar(this);
-        bright.setMax(100);
+        bright.setMax(100); bright.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.WHITE)); bright.setThumbTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
         bright.setProgress(70);
         bright.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
@@ -108,7 +106,7 @@ public class ControlCenterActivity extends Activity {
         root.addView(volLabel);
         AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         SeekBar vol = new SeekBar(this);
-        vol.setMax(am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        vol.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.WHITE)); vol.setThumbTintList(android.content.res.ColorStateList.valueOf(Color.WHITE)); vol.setMax(am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
         vol.setProgress(am.getStreamVolume(AudioManager.STREAM_MUSIC));
         vol.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
