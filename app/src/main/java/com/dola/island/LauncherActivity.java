@@ -217,7 +217,7 @@ public class LauncherActivity extends Activity {
                 .getLaunchIntentForPackage(app.activityInfo.packageName);
             if (launch != null) startActivity(launch);
         });
-        return box;
+        box.setOnLongClickListener(v -> { java.util.Set<String> set = new java.util.HashSet<>(getSharedPreferences("dola", MODE_PRIVATE).getStringSet("folder", new java.util.HashSet<>())); set.add(app.activityInfo.packageName); getSharedPreferences("dola", MODE_PRIVATE).edit().putStringSet("folder", set).apply(); startActivity(new Intent(this, FolderActivity.class)); return true; }); return box;
     }
     @Override public void onBackPressed() {
         int w = getResources().getDisplayMetrics().widthPixels;
