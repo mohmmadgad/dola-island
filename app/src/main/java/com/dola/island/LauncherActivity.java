@@ -1,6 +1,11 @@
 // File: app/src/main/java/com/dola/island/LauncherActivity.java
 package com.dola.island;
 import android.app.Activity;
+import android.appwidget.AppWidgetHost;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetHostView;
+import android.appwidget.AppWidgetProviderInfo;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ResolveInfo;
@@ -22,6 +27,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 public class LauncherActivity extends Activity {
+    private AppWidgetHost widgetHost;
+    private AppWidgetManager widgetManager;
+    private FrameLayout widgetBox;
+    private int pendingWidgetId = -1;
     private LinearLayout pages;
     private LinearLayout dots;
     private HorizontalScrollView pager;
@@ -91,7 +100,7 @@ public class LauncherActivity extends Activity {
         dockP.setMargins(dp(14), dp(4), dp(14), dp(16));
         root.addView(dock, dockP);
         setContentView(root);
-        root.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; }); pager.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; }); pages.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; }); loadApps(dock);
+        root.setOnLongClickListener(v -> { pickWidget(); return true; }); pager.setOnLongClickListener(v -> { pickWidget(); return true; }); pages.setOnLongClickListener(v -> { pickWidget(); return true; }); widgetManager = AppWidgetManager.getInstance(this); widgetHost = new AppWidgetHost(this, 1024); widgetHost.startListening(); widgetBox = new FrameLayout(this); FrameLayout.LayoutParams wp = new FrameLayout.LayoutParams(-1, dp(190)); wp.gravity = Gravity.TOP; wp.setMargins(dp(14), dp(46), dp(14), 0); root.addView(widgetBox, wp); int savedWidget = getSharedPreferences("dola", MODE_PRIVATE).getInt("hostWidget", -1); if (savedWidget != -1) showWidget(savedWidget); loadApps(dock);
         pager.setOnTouchListener((v, e) -> {
             if (e.getAction() == MotionEvent.ACTION_UP) {
                 int w = getResources().getDisplayMetrics().widthPixels;
@@ -128,10 +137,10 @@ public class LauncherActivity extends Activity {
         pages.addView(makeSpecialPage(), new LinearLayout.LayoutParams(screenW, -1)); for (int pg = 0; pg < homePages; pg++) {
             LinearLayout page = new LinearLayout(this);
             page.setOrientation(LinearLayout.VERTICAL);
-            page.setPadding(dp(14), dp(4), dp(14), 0); page.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
+            page.setPadding(dp(14), dp(4), dp(14), 0); page.setOnLongClickListener(v -> { pickWidget(); return true; });
             for (int row = 0; row < 6; row++) {
                 LinearLayout r = new LinearLayout(this);
-                r.setOrientation(LinearLayout.HORIZONTAL); r.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
+                r.setOrientation(LinearLayout.HORIZONTAL); r.setOnLongClickListener(v -> { pickWidget(); return true; });
                 for (int col = 0; col < 4; col++) {
                     int idx = pg * perPage + row * 4 + col;
                     if (idx < allApps.size()) r.addView(makeIcon(allApps.get(idx), true));
@@ -143,7 +152,7 @@ public class LauncherActivity extends Activity {
         }
         LinearLayout library = new LinearLayout(this);
         library.setOrientation(LinearLayout.VERTICAL);
-        library.setPadding(dp(14), dp(4), dp(14), 0); library.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
+        library.setPadding(dp(14), dp(4), dp(14), 0); library.setOnLongClickListener(v -> { pickWidget(); return true; });
         TextView title = new TextView(this);
         title.setText("App Library");
         title.setTextColor(Color.WHITE);
@@ -156,7 +165,7 @@ public class LauncherActivity extends Activity {
         list.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0; i < allApps.size(); i += 4) {
             LinearLayout r = new LinearLayout(this);
-            r.setOrientation(LinearLayout.HORIZONTAL); r.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
+            r.setOrientation(LinearLayout.HORIZONTAL); r.setOnLongClickListener(v -> { pickWidget(); return true; });
             for (int col = 0; col < 4; col++) {
                 if (i + col < allApps.size()) r.addView(makeIcon(allApps.get(i + col), true));
                 else r.addView(emptyCell());
@@ -189,7 +198,7 @@ public class LauncherActivity extends Activity {
     private View emptyCell() {
         View v = new View(this);
         int cell = getResources().getDisplayMetrics().widthPixels / 4 - dp(10);
-        v.setLayoutParams(new LinearLayout.LayoutParams(cell, dp(84))); v.setOnLongClickListener(x -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
+        v.setLayoutParams(new LinearLayout.LayoutParams(cell, dp(84))); v.setOnLongClickListener(x -> { pickWidget(); return true; });
         return v;
     }
     private View makeIcon(ResolveInfo app, boolean withLabel) {
@@ -222,7 +231,7 @@ public class LauncherActivity extends Activity {
     private android.view.View makeSpecialPage() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(18), dp(10), dp(18), 0); page.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
+        page.setPadding(dp(18), dp(10), dp(18), 0); page.setOnLongClickListener(v -> { pickWidget(); return true; });
         TextView date = new TextView(this);
         date.setText(new SimpleDateFormat("EEEE, d MMMM", Locale.US).format(new Date()));
         date.setTextColor(Color.WHITE);
@@ -233,7 +242,7 @@ public class LauncherActivity extends Activity {
         TextView clock = new TextView(this);
         clock.setText(new SimpleDateFormat("HH:mm", Locale.US).format(new Date()));
         clock.setTextColor(Color.WHITE);
-        clock.setTextSize(76); clock.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; }); clock.setOnLongClickListener(v -> { startActivity(new Intent(this, WidgetsActivity.class)); return true; });
+        clock.setTextSize(76); clock.setOnLongClickListener(v -> { pickWidget(); return true; }); clock.setOnLongClickListener(v -> { pickWidget(); return true; });
         clock.setGravity(Gravity.CENTER);
         clock.setShadowLayer(8, 0, 2, Color.BLACK);
         page.addView(clock);
@@ -256,6 +265,45 @@ public class LauncherActivity extends Activity {
             page.addView(row);
         }
         TextView widgetText = new TextView(this); int wt = getSharedPreferences("dola", MODE_PRIVATE).getInt("widget", 1); widgetText.setText(wt == 2 ? "Battery " + batteryPercent() + "%" : wt == 3 ? new SimpleDateFormat("d MMMM yyyy", Locale.US).format(new Date()) : wt == 1 ? "Clock " + new SimpleDateFormat("HH:mm", Locale.US).format(new Date()) : ""); widgetText.setTextColor(Color.WHITE); widgetText.setTextSize(20); widgetText.setGravity(Gravity.CENTER); widgetText.setPadding(dp(14), dp(18), dp(14), dp(18)); widgetText.setBackground(rounded(Color.argb(100, 0, 0, 0), 28)); page.addView(widgetText); return page;
+    }
+        private void pickWidget() {
+        pendingWidgetId = widgetHost.allocateAppWidgetId();
+        Intent pick = new Intent(AppWidgetManager.ACTION_APPWIDGET_PICK);
+        pick.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId);
+        startActivityForResult(pick, 77);
+    }
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == 77 && res == RESULT_OK) {
+            int id = data.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId);
+            AppWidgetProviderInfo info = widgetManager.getAppWidgetInfo(id);
+            if (info != null && widgetManager.bindAppWidgetIdIfAllowed(id, info.provider)) {
+                getSharedPreferences("dola", MODE_PRIVATE).edit().putInt("hostWidget", id).apply();
+                showWidget(id);
+            } else if (info != null) {
+                Intent bind = new Intent(AppWidgetManager.ACTION_APPWIDGET_BIND);
+                bind.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+                bind.putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider);
+                startActivityForResult(bind, 78);
+            }
+        } else if (req == 78 && res == RESULT_OK) {
+            getSharedPreferences("dola", MODE_PRIVATE).edit().putInt("hostWidget", pendingWidgetId).apply();
+            showWidget(pendingWidgetId);
+        }
+    }
+    private void showWidget(int id) {
+        AppWidgetProviderInfo info = widgetManager.getAppWidgetInfo(id);
+        if (info == null) return;
+        widgetBox.removeAllViews();
+        AppWidgetHostView view = widgetHost.createView(this, id, info);
+        view.setAppWidget(id, info);
+        view.setOnLongClickListener(v -> {
+            widgetHost.deleteAppWidgetId(id);
+            getSharedPreferences("dola", MODE_PRIVATE).edit().remove("hostWidget").apply();
+            widgetBox.removeAllViews();
+            return true;
+        });
+        widgetBox.addView(view, new FrameLayout.LayoutParams(-1, -1));
     }
     @Override public void onBackPressed() {
         int w = getResources().getDisplayMetrics().widthPixels;
