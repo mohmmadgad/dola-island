@@ -7,16 +7,21 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetHostView;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.BatteryManager;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -25,8 +30,10 @@ import android.widget.TextView;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 public class LauncherActivity extends Activity {
     private AppWidgetHost widgetHost;
     private AppWidgetManager widgetManager;
@@ -34,9 +41,134 @@ public class LauncherActivity extends Activity {
     private int pendingWidgetId = -1;
     private LinearLayout pages;
     private LinearLayout dots;
-    private HorizontalScrollView pager;
+    private SnapHorizontalScrollView pager;
     private List<ResolveInfo> allApps = new ArrayList<>();
     private int pageCount = 1;
+    private int currentPage = -1;
+    private class SnapHorizontalScrollView extends HorizontalScrollView {
+        private final int touchSlop;
+        private final int minFlingVelocity;
+        private final int maxFlingVelocity;
+        private final int flingThreshold;
+        private VelocityTracker velocityTracker;
+        private float interceptDownX, interceptDownY;
+        private int dragStartScrollX;
+        private boolean isHorizontalIntercept;
+        SnapHorizontalScrollView(Context context) {
+            super(context);
+            setHorizontalScrollBarEnabled(false);
+            setOverScrollMode(View.OVER_SCROLL_NEVER);
+            ViewConfiguration vc = ViewConfiguration.get(context);
+            touchSlop = vc.getScaledTouchSlop();
+            minFlingVelocity = vc.getScaledMinimumFlingVelocity();
+            maxFlingVelocity = vc.getScaledMaximumFlingVelocity();
+            flingThreshold = Math.min(maxFlingVelocity,
+                Math.max(minFlingVelocity, (int) (350 * context.getResources().getDisplayMetrics().density)));
+        }
+        private int getPageWidth() {
+            int w = getWidth();
+            return w > 0 ? w : getResources().getDisplayMetrics().widthPixels;
+        }
+        private void ensureVelocityTracker() {
+            if (velocityTracker == null) velocityTracker = VelocityTracker.obtain();
+        }
+        private void recycleVelocityTracker() {
+            if (velocityTracker != null) {
+                velocityTracker.recycle();
+                velocityTracker = null;
+            }
+        }
+        @Override public void fling(int velocityX) {
+            // Suppress free-scroll fling so page snapping stays in control.
+        }
+        @Override protected void onScrollChanged(int l, int t, int oldl, int oldt) {
+            super.onScrollChanged(l, t, oldl, oldt);
+            int pw = getPageWidth();
+            if (pw > 0 && pageCount > 0) {
+                int p = Math.max(0, Math.min(Math.round((float) l / pw), pageCount - 1));
+                updateDots(p);
+            }
+        }
+        @Override public boolean onInterceptTouchEvent(MotionEvent e) {
+            int action = e.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                interceptDownX = e.getX();
+                interceptDownY = e.getY();
+                dragStartScrollX = getScrollX();
+                isHorizontalIntercept = false;
+                recycleVelocityTracker();
+                ensureVelocityTracker();
+                velocityTracker.addMovement(e);
+                return super.onInterceptTouchEvent(e);
+            }
+            if (action == MotionEvent.ACTION_MOVE) {
+                if (velocityTracker != null) velocityTracker.addMovement(e);
+                float dx = Math.abs(e.getX() - interceptDownX);
+                float dy = Math.abs(e.getY() - interceptDownY);
+                if (!isHorizontalIntercept && dy > touchSlop && dy > dx) {
+                    return false;
+                }
+                boolean intercepted = super.onInterceptTouchEvent(e);
+                if (intercepted) isHorizontalIntercept = true;
+                return intercepted;
+            }
+            boolean intercepted = super.onInterceptTouchEvent(e);
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                isHorizontalIntercept = false;
+                recycleVelocityTracker();
+            }
+            return intercepted;
+        }
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            int action = e.getActionMasked();
+            ensureVelocityTracker();
+            velocityTracker.addMovement(e);
+            if (action == MotionEvent.ACTION_DOWN) {
+                dragStartScrollX = getScrollX();
+            }
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                velocityTracker.computeCurrentVelocity(1000, maxFlingVelocity);
+                float vx = velocityTracker.getXVelocity();
+                recycleVelocityTracker();
+                isHorizontalIntercept = false;
+                boolean handled = super.onTouchEvent(e);
+                snapAfterGesture(vx);
+                return handled;
+            }
+            return super.onTouchEvent(e);
+        }
+        private void snapAfterGesture(float velocityX) {
+            int pw = getPageWidth();
+            if (pw <= 0 || pageCount <= 0) return;
+            int scrollX = getScrollX();
+            int basePage = Math.max(0, Math.min(scrollX / pw, pageCount - 1));
+            int deltaFromStart = scrollX - dragStartScrollX;
+            int target;
+            if (Math.abs(velocityX) >= flingThreshold) {
+                if (velocityX < 0 && deltaFromStart > 0) {
+                    target = basePage + 1;
+                } else if (velocityX > 0 && deltaFromStart < 0) {
+                    target = basePage;
+                } else {
+                    target = Math.round((float) scrollX / pw);
+                }
+            } else {
+                target = Math.round((float) scrollX / pw);
+            }
+            snapToPage(target, true);
+        }
+        void snapToPage(int page, boolean smooth) {
+            int pw = getPageWidth();
+            if (pw <= 0 || pageCount <= 0) return;
+            int target = Math.max(0, Math.min(page, pageCount - 1));
+            int targetX = target * pw;
+            if (getScrollX() != targetX) {
+                if (smooth) smoothScrollTo(targetX, 0);
+                else scrollTo(targetX, 0);
+            }
+            updateDots(target);
+        }
+    }
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density);
     }
@@ -81,8 +213,7 @@ public class LauncherActivity extends Activity {
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, -2);
         wp.setMargins(dp(18), dp(6), dp(18), dp(10));
         widget.setVisibility(View.GONE); root.addView(widget, wp); widget.setOnClickListener(v -> startActivity(new Intent(this, ControlCenterActivity.class)));
-        pager = new HorizontalScrollView(this);
-        pager.setHorizontalScrollBarEnabled(false);
+        pager = new SnapHorizontalScrollView(this);
         pages = new LinearLayout(this);
         pages.setOrientation(LinearLayout.HORIZONTAL); pages.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         pager.addView(pages);
@@ -102,35 +233,43 @@ public class LauncherActivity extends Activity {
         root.addView(dock, dockP);
         setContentView(root);
         root.setOnLongClickListener(v -> { pickWidget(); return true; }); pager.setOnLongClickListener(v -> { pickWidget(); return true; }); pages.setOnLongClickListener(v -> { pickWidget(); return true; }); widgetManager = AppWidgetManager.getInstance(this); widgetHost = new AppWidgetHost(this, 1024); widgetHost.startListening(); widgetBox = new FrameLayout(this); LinearLayout.LayoutParams widgetParams = new LinearLayout.LayoutParams(-1, dp(190)); widgetParams.setMargins(dp(14), dp(6), dp(14), 0); widgetBox.setVisibility(View.GONE); root.addView(widgetBox, 0, widgetParams); int savedWidget = getSharedPreferences("dola", MODE_PRIVATE).getInt("hostWidget", -1); if (savedWidget != -1) showWidget(savedWidget); loadApps(dock);
-        pager.setOnTouchListener((v, e) -> {
-            if (e.getAction() == MotionEvent.ACTION_UP) {
-                int w = getResources().getDisplayMetrics().widthPixels;
-                int page = Math.round((float) pager.getScrollX() / w);
-                page = Math.max(0, Math.min(page, pageCount - 1));
-                final int target = page; pager.post(() -> pager.smoothScrollTo(target * w, 0));
-                updateDots(page);
-            }
-            return false;
-        });
     }
     private void updateDots(int current) {
-        dots.removeAllViews();
+        if (dots.getChildCount() != pageCount) {
+            dots.removeAllViews();
+            for (int i = 0; i < pageCount; i++) {
+                TextView d = new TextView(this);
+                d.setTextColor(Color.WHITE);
+                d.setTextSize(10);
+                d.setPadding(dp(3), 0, dp(3), 0);
+                dots.addView(d);
+            }
+            currentPage = -1;
+        }
+        if (current == currentPage) return;
+        currentPage = current;
         for (int i = 0; i < pageCount; i++) {
-            TextView d = new TextView(this);
-            d.setText(i == current ? "●" : "○");
-            d.setTextColor(Color.WHITE);
-            d.setTextSize(10);
-            d.setPadding(dp(3), 0, dp(3), 0);
-            d.setShadowLayer(4, 0, 1, Color.BLACK);
-            dots.addView(d);
+            TextView d = (TextView) dots.getChildAt(i);
+            boolean active = i == current;
+            d.setText(active ? "●" : "○");
+            d.setAlpha(active ? 1f : 0.6f);
         }
     }
+    private String appKey(ResolveInfo app) {
+        return app.activityInfo.packageName + "/" + app.activityInfo.name;
+    }
     private void loadApps(LinearLayout dock) {
+        PackageManager pm = getPackageManager();
         Intent intent = new Intent(Intent.ACTION_MAIN);
         intent.addCategory(Intent.CATEGORY_LAUNCHER);
-        allApps = getPackageManager().queryIntentActivities(intent, 0);
-        allApps.sort((a, b) -> a.loadLabel(getPackageManager()).toString()
-            .compareToIgnoreCase(b.loadLabel(getPackageManager()).toString()));
+        allApps = pm.queryIntentActivities(intent, 0);
+        Map<String, CharSequence> labelCache = new HashMap<>(allApps.size());
+        Map<String, Drawable> iconCache = new HashMap<>(allApps.size());
+        for (ResolveInfo app : allApps) {
+            labelCache.put(appKey(app), app.loadLabel(pm));
+        }
+        allApps.sort((a, b) -> String.valueOf(labelCache.get(appKey(a)))
+            .compareToIgnoreCase(String.valueOf(labelCache.get(appKey(b)))));
         int screenW = getResources().getDisplayMetrics().widthPixels;
         int perPage = 24;
         int homePages = (int) Math.ceil(allApps.size() / (double) perPage);
@@ -144,7 +283,7 @@ public class LauncherActivity extends Activity {
                 r.setOrientation(LinearLayout.HORIZONTAL); r.setOnLongClickListener(v -> { pickWidget(); return true; });
                 for (int col = 0; col < 4; col++) {
                     int idx = pg * perPage + row * 4 + col;
-                    if (idx < allApps.size()) r.addView(makeIcon(allApps.get(idx), true));
+                    if (idx < allApps.size()) r.addView(makeIcon(allApps.get(idx), true, pm, labelCache, iconCache));
                     else r.addView(emptyCell());
                 }
                 page.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -168,7 +307,7 @@ public class LauncherActivity extends Activity {
             LinearLayout r = new LinearLayout(this);
             r.setOrientation(LinearLayout.HORIZONTAL); r.setOnLongClickListener(v -> { pickWidget(); return true; });
             for (int col = 0; col < 4; col++) {
-                if (i + col < allApps.size()) r.addView(makeIcon(allApps.get(i + col), true));
+                if (i + col < allApps.size()) r.addView(makeIcon(allApps.get(i + col), true, pm, labelCache, iconCache));
                 else r.addView(emptyCell());
             }
             list.addView(r);
@@ -186,41 +325,47 @@ public class LauncherActivity extends Activity {
             if (added >= 4) break;
             for (ResolveInfo app : allApps) {
                 if (app.activityInfo.packageName.equals(pkg)) {
-                    dock.addView(makeIcon(app, false));
+                    dock.addView(makeIcon(app, false, pm, labelCache, iconCache));
                     added++;
                     break;
                 }
             }
         }
         for (int i = 0; added < 4 && i < allApps.size(); i++, added++) {
-            dock.addView(makeIcon(allApps.get(i), false));
+            dock.addView(makeIcon(allApps.get(i), false, pm, labelCache, iconCache));
         }
     }
     private View emptyCell() {
         View v = new View(this);
-        int cell = getResources().getDisplayMetrics().widthPixels / 4 - dp(10);
-        v.setLayoutParams(new LinearLayout.LayoutParams(cell, dp(84))); v.setOnLongClickListener(x -> { pickWidget(); return true; });
+        v.setLayoutParams(new LinearLayout.LayoutParams(0, dp(84), 1f)); v.setOnLongClickListener(x -> { pickWidget(); return true; });
         return v;
     }
-    private View makeIcon(ResolveInfo app, boolean withLabel) {
-        int cell = getResources().getDisplayMetrics().widthPixels / 4 - dp(10);
+    private View makeIcon(ResolveInfo app, boolean withLabel, PackageManager pm,
+            Map<String, CharSequence> labelCache, Map<String, Drawable> iconCache) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setPadding(dp(2), dp(6), dp(2), dp(6));
-        box.setLayoutParams(new LinearLayout.LayoutParams(cell, -2));
+        box.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         ImageView icon = new ImageView(this);
-        icon.setImageDrawable(app.loadIcon(getPackageManager()));
-        int iconSize = withLabel ? dp(60) : dp(60); box.addView(icon, new LinearLayout.LayoutParams(iconSize, iconSize));
+        String key = appKey(app);
+        Drawable cached = iconCache.get(key);
+        if (cached == null) {
+            cached = app.loadIcon(pm);
+            iconCache.put(key, cached);
+        }
+        Drawable.ConstantState cs = cached != null ? cached.getConstantState() : null;
+        icon.setImageDrawable(cs != null ? cs.newDrawable(getResources()) : cached);
+        int iconSize = dp(60); box.addView(icon, new LinearLayout.LayoutParams(iconSize, iconSize));
         if (withLabel) {
             TextView label = new TextView(this);
-            label.setText(app.loadLabel(getPackageManager()));
+            label.setText(labelCache.get(key));
             label.setTextColor(Color.WHITE);
             label.setTextSize(11);
             label.setGravity(Gravity.CENTER);
             label.setMaxLines(1);
-            label.setShadowLayer(4, 0, 1, Color.BLACK);
-            box.addView(label, new LinearLayout.LayoutParams(cell, -2));
+            label.setShadowLayer(2, 0, 1, Color.argb(180, 0, 0, 0));
+            box.addView(label, new LinearLayout.LayoutParams(-1, -2));
         }
         box.setOnClickListener(v -> {
             Intent launch = getPackageManager()
@@ -323,8 +468,6 @@ public class LauncherActivity extends Activity {
         return super.dispatchTouchEvent(e);
     }
     @Override public void onBackPressed() {
-        int w = getResources().getDisplayMetrics().widthPixels;
-        pager.smoothScrollTo(0, 0);
-        updateDots(0);
+        if (pager != null) pager.snapToPage(0, true);
     }
 }
